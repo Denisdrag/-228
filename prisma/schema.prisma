@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  RESTAURANT_OWNER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  PREPARING
+  DELIVERING
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id           Int          @id @default(autoincrement())
+  email        String       @unique
+  password     String
+  name         String
+  role         Role         @default(CUSTOMER)
+  refreshToken String?
+  restaurants  Restaurant[]
+  orders       Order[]
+  createdAt    DateTime     @default(now())
+}
+
+model Restaurant {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  cuisine     String
+  address     String
+  ownerId     Int
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  dishes      Dish[]
+  orders      Order[]
+  createdAt   DateTime @default(now())
+}
+
+model Dish {
+  id           Int         @id @default(autoincrement())
+  name         String
+  description  String?
+  price        Float
+  category     String
+  isAvailable  Boolean     @default(true)
+  restaurantId Int
+  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  orderItems   OrderItem[]
+  createdAt    DateTime    @default(now())
+}
+
+model Order {
+  id              Int         @id @default(autoincrement())
+  status          OrderStatus @default(PENDING)
+  totalPrice      Float
+  deliveryAddress String
+  userId          Int
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurantId    Int
+  restaurant      Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  items           OrderItem[]
+  createdAt       DateTime    @default(now())
+}
+
+model OrderItem {
+  id       Int   @id @default(autoincrement())
+  quantity Int
+  price    Float
+  orderId  Int
+  order    Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dishId   Int
+  dish     Dish  @relation(fields: [dishId], references: [id], onDelete: Cascade)
+}
